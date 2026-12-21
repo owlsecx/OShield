@@ -1,0 +1,14 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OShield
+GenericName=UEBA Login Anomaly Engine
+Comment=UEBA login behavior anomaly engine using KDE statistical baselines
+Exec=x-terminal-emulator -e bash -c "sudo /usr/bin/OShield; echo; read -n1 -r -p 'Press any key to close...'"
+Icon=/usr/share/icons/Owl.png
+Terminal=false
+Categories=OForensics;
+Keywords=OShield;owlsec;ueba;login;anomaly;;
+StartupNotify=true
