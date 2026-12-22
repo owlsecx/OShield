@@ -4,10 +4,14 @@ import math
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING as _TYPE_CHECKING
 
 from .constants import SCHEMA_VER, _haversine_km
 from .kde import SimpleKDE2D
 from .timeutil import iso, parse_dt
+
+if _TYPE_CHECKING:
+    from .config import UBAConfig
 
 class UserBehaviorModel:
     def __init__(self, baseline_window: int = 200, decay_half_life_hours: int = 336):
