@@ -19,7 +19,7 @@ MENU = [
     ("1", "Analyze CSV",       "Process login log — detect anomalies",      C.GREEN),
     ("2", "View Alerts",       "Show last alert report",                     C.RED),
     ("3", "View Profiles",     "Inspect per-user behavioral baselines",      C.CYAN),
-    ("4", "Export Report",     "Save alerts to TXT / JSON / CSV",            C.TEAL),
+    ("4", "Export Report",     "Save alerts to TXT / JSON / CSV / HTML",            C.TEAL),
     ("5", "Simulate Event",    "Test a login against a user profile",        C.BLUE),
     ("6", "Reset Profiles",    "Wipe all learned baselines",                 C.ORANGE),
     ("7", "Settings",          "Thresholds, scoring weights, file paths",    C.YELLOW),
@@ -42,11 +42,7 @@ def main_menu():
         print(clr("  └" + "─" * (w - 4) + "┘", C.CYAN))
         print()
 
-        try:
-            choice = input(clr("  [»] Select option: ", C.YELLOW)).strip().upper()
-        except EOFError:
-            print(clr("\n  [✔] Goodbye — owlsec.org  🦉\n", C.GREEN + C.BOLD))
-            sys.exit(0)
+        choice = input(clr("  [»] Select option: ", C.YELLOW)).strip().upper()
 
         if   choice == "0":
             print(clr("\n  [✔] Goodbye — owlsec.org  🦉\n", C.GREEN + C.BOLD))

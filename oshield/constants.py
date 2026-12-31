@@ -3,8 +3,8 @@ from __future__ import annotations
 import math
 
 APP_NAME   = "OShield"
-VERSION    = "1.0"
-SCHEMA_VER = 3
+VERSION    = "2.0.0"
+SCHEMA_VER = 4
 
 DEFAULT_STATE_FILE    = "oshield_state.json"
 DEFAULT_PROFILES_FILE = "oshield_profiles.json"
@@ -18,4 +18,4 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     dlat = rl(lat2 - lat1)
     dlon = rl(lon2 - lon1)
     a = math.sin(dlat / 2) ** 2 + math.cos(rl(lat1)) * math.cos(rl(lat2)) * math.sin(dlon / 2) ** 2
-    return 2 * R * math.asin(math.sqrt(a))
+    return 2 * R * math.asin(math.sqrt(min(1.0, a)))

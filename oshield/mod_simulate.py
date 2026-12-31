@@ -9,7 +9,7 @@ from .config import _CFG
 from .model import UserBehaviorModel
 from .storage import load_json
 from .timeutil import parse_dt
-from .ui import _prompt, clear, err, nfo, now_str, ok, print_header, print_kv, print_section, warn
+from .ui import _prompt, _prompt_bool, clear, err, nfo, now_str, ok, plain, print_header, print_kv, print_section, warn
 
 def module_simulate():
     clear(); banner()
@@ -22,8 +22,8 @@ def module_simulate():
 
     try:
         profiles = load_json(path, {})
-    except Exception as e:
-        err(f"Cannot read profiles: {e}")
+    except ValueError as e:
+        err(str(e))
         return
 
     user = _prompt("Username to simulate")
@@ -40,6 +40,7 @@ def module_simulate():
     device  = _prompt("User-Agent / Device", "")
     lat_s   = _prompt("Latitude  (optional)", "")
     lon_s   = _prompt("Longitude (optional)", "")
+    failed  = _prompt_bool("Failed login?", False)
 
     dt = parse_dt(ts_raw)
     if not dt:
@@ -48,11 +49,11 @@ def module_simulate():
 
     lat = lon = None
     try:
-        if lat_s:
-            lat = float(lat_s)
-            lon = float(lon_s) if lon_s else 0.0
-    except Exception:
-        pass
+        if lat_s and lon_s:
+            lat, lon = float(lat_s), float(lon_s)
+    except ValueError:
+        err("Coordinates are not numbers.")
+        return
 
     model = UserBehaviorModel.from_dict(
         profiles[user].get("model", {}),
@@ -67,7 +68,7 @@ def module_simulate():
     score, reasons = model.score(
         hour=dt.hour, weekday=dt.weekday(),
         country=country, ip=ip, device=device,
-        login_dt=dt, lat=lat, lon=lon, cfg=_CFG
+        login_dt=dt, lat=lat, lon=lon, cfg=_CFG, failed=failed
     )
 
     print()
@@ -89,7 +90,7 @@ def module_simulate():
     if reasons:
         print_section("Triggered Rules")
         for r in reasons:
-            print(clr(f"  │    ↳ {r}", C.YELLOW))
+            print(clr(f"  │    ↳ {plain(r)}", C.YELLOW))
     else:
         ok("No anomaly rules triggered.")
     print()

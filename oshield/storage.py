@@ -21,8 +21,15 @@ def atomic_write_json(path: str, obj: Any):
         raise
 
 def load_json(path: str, default: Any) -> Any:
+    """The default if there is no such file. A damaged file is an error: the
+    learned profiles must not be replaced by empty ones in silence."""
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
+            data = json.load(f)
+    except FileNotFoundError:
         return default
+    except (OSError, ValueError) as e:
+        raise ValueError(f"{path} cannot be read: {e}")
+    if not isinstance(data, type(default)):
+        raise ValueError(f"{path} is not a file of OShield")
+    return data

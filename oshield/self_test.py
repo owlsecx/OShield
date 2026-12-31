@@ -36,9 +36,12 @@ def run_self_test() -> int:
     try:
         model = UserBehaviorModel()
         now = datetime.now(timezone.utc)
-        model.add_event(now, 9, 1, "KW", "10.0.0.1", "laptop", now)
+        model.add_event(now, 9, 1, "KW", "10.0.0.1", "laptop")
         score, reasons = model.score(3, 1, "RU", "1.2.3.4", "phone", now, None, None, UBAConfig())
         check("UserBehaviorModel scores event", isinstance(score, int))
+        check("new country and device are noticed", score >= 50)
+        usual, why = model.score(9, 1, "KW", "10.0.0.1", "laptop", now, None, None, UBAConfig())
+        check("the usual login is not", usual == 0 and not why)
     except Exception as e:
         check(f"UserBehaviorModel ({e})", False)
     print()

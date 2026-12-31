@@ -20,8 +20,8 @@ def module_export_report():
 
     try:
         report = load_json(path, {})
-    except Exception as e:
-        err(f"Cannot read {path}: {e}")
+    except ValueError as e:
+        err(str(e))
         return
 
     nfo(f"Report loaded from {path}")

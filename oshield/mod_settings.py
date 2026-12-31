@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .banner import banner
 from .config import _CFG
-from .ui import _prompt, _prompt_bool, _prompt_float, _prompt_int, clear, ok, print_header, print_kv, print_section
+from .ui import _prompt_bool, _prompt_float, _prompt_int, _prompt_path, clear, ok, print_header, print_kv, print_section
 
 def module_settings():
     clear(); banner()
@@ -40,8 +40,9 @@ def module_settings():
     print_kv("Velocity score",        cfg.velocity_score)
     print()
 
-    print_section("Device / Travel")
+    print_section("Device / Travel / Failed logins")
     print_kv("New device score",      cfg.new_device_score)
+    print_kv("Failed streak score",   cfg.failed_streak_score)
     print_kv("Impossible travel km/h",cfg.impossible_travel_kmh)
     print_kv("Impossible travel score",cfg.impossible_travel_score)
     print()
@@ -57,14 +58,14 @@ def module_settings():
 
     print()
     print_section("Engine")
-    cfg.baseline_window       = _prompt_int("Baseline window",           cfg.baseline_window)
+    cfg.baseline_window       = max(1, _prompt_int("Baseline window",    cfg.baseline_window))
     cfg.decay_half_life_hours = _prompt_int("Decay half-life (hours)",   cfg.decay_half_life_hours)
     cfg.min_logins            = _prompt_int("Min logins before scoring",  cfg.min_logins)
     cfg.trigger               = _prompt_int("Alert trigger score",        cfg.trigger)
 
     print_section("Temporal")
-    cfg.night_start = _prompt_int("Night start hour (0-23)",      cfg.night_start)
-    cfg.night_end   = _prompt_int("Night end   hour (0-23)",      cfg.night_end)
+    cfg.night_start = _prompt_int("Night start hour (0-23)",      cfg.night_start) % 24
+    cfg.night_end   = _prompt_int("Night end   hour (0-23)",      cfg.night_end) % 24
     cfg.night_score = _prompt_int("Night login score",            cfg.night_score)
 
     print_section("Geographic")
@@ -82,13 +83,14 @@ def module_settings():
 
     print_section("Device / Travel")
     cfg.new_device_score         = _prompt_int("New device score",           cfg.new_device_score)
+    cfg.failed_streak_score      = _prompt_int("Failed streak score",        cfg.failed_streak_score)
     cfg.impossible_travel_kmh    = _prompt_float("Max speed (km/h)",          cfg.impossible_travel_kmh)
     cfg.impossible_travel_score  = _prompt_int("Impossible travel score",    cfg.impossible_travel_score)
 
     print_section("Files")
-    cfg.state_file    = _prompt("State file",    cfg.state_file)
-    cfg.profiles_file = _prompt("Profiles file", cfg.profiles_file)
-    cfg.alerts_file   = _prompt("Alerts file",   cfg.alerts_file)
+    cfg.state_file    = _prompt_path("State file",    cfg.state_file)
+    cfg.profiles_file = _prompt_path("Profiles file", cfg.profiles_file)
+    cfg.alerts_file   = _prompt_path("Alerts file",   cfg.alerts_file)
 
     print()
     ok("Settings updated for this session.")

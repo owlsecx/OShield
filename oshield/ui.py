@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import os
+import sys
 from datetime import datetime
 
 from .colours import C, clr, tw
 
 def clear():
-    os.system("cls" if os.name == "nt" else "clear")
+    if sys.stdout.isatty():
+        print("\033[H\033[2J\033[3J", end="", flush=True)
 
 def pause():
     input(clr("\n  [↩] Press Enter to continue…", C.YELLOW))
@@ -31,7 +33,7 @@ def print_kv(key: str, val, key_w: int = 26, vc=None):
     if val is None or str(val).strip() == "":
         return
     vc = vc or C.WHITE
-    print(clr(f"  │  {key:<{key_w}}", C.CYAN) + clr(str(val), vc))
+    print(clr(f"  │  {key:<{key_w}}", C.CYAN) + clr(plain(val), vc))
 
 def ok(msg: str):
     print(clr(f"  [✔] {msg}", C.GREEN))
@@ -47,6 +49,14 @@ def nfo(msg: str):
 
 def now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+def plain(text) -> str:
+    """A log can hold control characters that would change the terminal."""
+    return "".join(ch if ch.isprintable() else "·" for ch in str(text))
+
+def _prompt_path(label: str, default: str = "") -> str:
+    """A path as typed, dragged into the window (quotes) or with ~."""
+    return os.path.expanduser(_prompt(label, default).strip("'\""))
 
 def _prompt(label: str, default: str = "") -> str:
     hint = f" [{default}]" if default else ""

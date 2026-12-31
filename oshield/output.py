@@ -5,9 +5,11 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import Any
 
 from .colours import C, clr
+from .constants import VERSION
+from .page import ALERT_COLUMNS, alert_rows, alerts_page
 from .ui import err, nfo, ok
 
 def ask_save_output(data: Any, module_name: str, label: str = ""):
@@ -20,20 +22,21 @@ def ask_save_output(data: Any, module_name: str, label: str = ""):
     print(clr("  ║  [3]  CSV file       (.csv)           ║", C.WHITE))
     print(clr("  ║  [4]  All formats                     ║", C.WHITE))
     print(clr("  ║  [5]  Skip / No save                  ║", C.DIM))
+    print(clr("  ║  [6]  HTML page      (.html)          ║", C.WHITE))
     print(clr("  ╚═══════════════════════════════════════╝", C.TEAL))
     print()
 
-    fmt = input(clr("  [?] Choose format [1-5]: ", C.YELLOW)).strip()
-    if fmt == "5" or not fmt:
+    fmt = input(clr("  [?] Choose format [1-6]: ", C.YELLOW)).strip()
+    if fmt not in ("1", "2", "3", "4", "6"):
         nfo("Results not saved.")
         return
 
     default_dir = Path.home() / "oshield_results"
     dir_input = input(clr(f"  [?] Output directory [{default_dir}]: ", C.YELLOW)).strip()
-    out_dir = Path(dir_input) if dir_input else default_dir
+    out_dir = Path(dir_input.strip("'\"")).expanduser() if dir_input else default_dir
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
-    except Exception as e:
+    except OSError as e:
         err(f"Cannot create directory: {e}")
         return
 
@@ -45,7 +48,7 @@ def ask_save_output(data: Any, module_name: str, label: str = ""):
     if fmt in ("1", "4"):
         p = out_dir / f"{base}.txt"
         try:
-            with open(p, "a", encoding="utf-8") as f:
+            with open(p, "w", encoding="utf-8") as f:
                 f.write(f"{'═'*70}\n")
                 f.write(f"OShield — {module_name.upper()}\n")
                 f.write(f"Generated : {datetime.now()}\n")
@@ -53,7 +56,7 @@ def ask_save_output(data: Any, module_name: str, label: str = ""):
                 _write_dict_txt(f, data)
                 f.write(f"\n{'─'*70}\n\n")
             saved.append(str(p))
-        except Exception as e:
+        except OSError as e:
             err(f"TXT save failed: {e}")
 
     if fmt in ("2", "4"):
@@ -61,27 +64,32 @@ def ask_save_output(data: Any, module_name: str, label: str = ""):
         try:
             with open(p, "w", encoding="utf-8") as f:
                 json.dump({
-                    "tool": "OShield", "version": "1.0",
+                    "tool": "OShield", "version": VERSION,
                     "module": module_name, "generated": datetime.now().isoformat(),
                     "data": _make_serial(data)
                 }, f, indent=2, ensure_ascii=False)
             saved.append(str(p))
-        except Exception as e:
+        except OSError as e:
             err(f"JSON save failed: {e}")
 
     if fmt in ("3", "4"):
         p = out_dir / f"{base}.csv"
         try:
-            rows = _flatten_rows(data)
-            with open(p, "w", newline="", encoding="utf-8") as f:
+            with open(p, "w", newline="", encoding="utf-8", errors="replace") as f:
                 writer = csv.writer(f)
-                writer.writerow(["Module", "Timestamp", "Key", "Value"])
-                ts = datetime.now().isoformat()
-                for k, v in rows:
-                    writer.writerow([module_name, ts, k, v])
+                writer.writerow(ALERT_COLUMNS)
+                writer.writerows(alert_rows(data))
             saved.append(str(p))
-        except Exception as e:
+        except OSError as e:
             err(f"CSV save failed: {e}")
+
+    if fmt in ("4", "6"):
+        p = out_dir / f"{base}.html"
+        try:
+            p.write_text(alerts_page(data), encoding="utf-8", errors="replace")
+            saved.append(str(p))
+        except OSError as e:
+            err(f"HTML save failed: {e}")
 
     for p in saved:
         ok(f"Saved → {p}")
@@ -113,19 +121,3 @@ def _make_serial(obj):
     if isinstance(obj, (str, int, float, bool, type(None))):
         return obj
     return str(obj)
-
-def _flatten_rows(d, prefix="") -> List[Tuple[str, str]]:
-    rows = []
-    if isinstance(d, dict):
-        for k, v in d.items():
-            full = f"{prefix}.{k}" if prefix else k
-            if isinstance(v, (dict, list)):
-                rows.extend(_flatten_rows(v, full))
-            else:
-                rows.append((full, str(v)))
-    elif isinstance(d, list):
-        for i, item in enumerate(d):
-            rows.extend(_flatten_rows(item, f"{prefix}[{i}]"))
-    else:
-        rows.append((prefix, str(d)))
-    return rows

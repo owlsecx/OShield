@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .constants import VERSION
 from .colours import C, clr, strip_ansi, tw
 
 def banner():
@@ -25,7 +26,7 @@ def banner():
         print(clr("║", C.CYAN) + text + " " * pad + clr("║", C.CYAN))
 
     print(clr("╠" + "═" * (w - 2) + "╣", C.CYAN))
-    _row(clr("  Login Behavior Anomaly Engine — UEBA Platform  v1.0", C.MAGENTA + C.BOLD))
+    _row(clr("  Login Behavior Anomaly Engine — UEBA Platform  " + VERSION, C.MAGENTA + C.BOLD))
     _row(clr("  KDE · Temporal · Geo · Velocity · Device · Decay Weighting", C.WHITE))
     print(clr("╠" + "═" * (w - 2) + "╣", C.CYAN))
     _row(clr(f"  Developer: ", C.DIM) + clr("khaled.s.haddad", C.CYAN) +

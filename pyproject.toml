@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oshield"
-version = "1.0"
+version = "2.0.0"
 description = "UEBA login behavior anomaly engine — detects anomalous logins from CSV logs using per-user adaptive baselines: 2D KDE (hour × weekday), rare-country and off-hours detection, login-velocity bursts, new-device flags and impossible-travel (geo velocity), with decay-weighted profiles and risk scoring"
 readme = "README.md"
 requires-python = ">=3.8"

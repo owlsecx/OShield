@@ -9,6 +9,8 @@ from .colours import C, clr
 def spinner_start(msg: str) -> threading.Event:
     frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
     stop = threading.Event()
+    if not sys.stdout.isatty():
+        return stop
     def _run():
         i = 0
         while not stop.is_set():

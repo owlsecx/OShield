@@ -10,6 +10,17 @@ from .model import UserBehaviorModel
 from .storage import atomic_write_json, load_json
 from .timeutil import is_service_account, iso, parse_dt
 
+_FAILED = ("denied", "deny", "error", "invalid", "rejected", "false", "0", "401", "403")
+
+
+def _text(row: Dict, name: str) -> str:
+    return str(row.get(name) or "").strip()
+
+
+def is_failure(status: str) -> bool:
+    return status.lower() in _FAILED or status.lower().startswith("fail")
+
+
 class UBAEngine:
     def __init__(self, cfg: UBAConfig):
         self.cfg       = cfg
@@ -19,6 +30,8 @@ class UBAEngine:
         self.now       = datetime.now(timezone.utc)
         self.processed = 0
         self.skipped   = 0
+        self.why: Dict[str, int] = {"no user or time": 0, "service account": 0, "time not readable": 0, "already analysed": 0}
+        self.learning: set = set()              # users with too few logins to judge
         self.alerted   = 0
         self._model_cache: Dict[str, UserBehaviorModel] = {}
 
@@ -52,45 +65,49 @@ class UBAEngine:
 
     # ── process ───────────────────────────────────────────────────────────
     def process(self, rows: List[Dict]) -> "UBAEngine":
-        last_ts = parse_dt(self.state.get("last_ts"))
-        cfg = self.cfg
+        # The mark of the last run: older rows are known. Rows of the very same
+        # second are known only if they were among its last ones.
+        mark    = parse_dt(self.state.get("last_ts"))
+        at_mark = set(self.state.get("at_last_ts", []))
+        cfg     = self.cfg
 
+        def skip(reason: str) -> None:
+            self.skipped += 1
+            self.why[reason] += 1
+
+        timed = []
         for r in rows:
-            user    = (r.get("username") or "").strip()
-            ts_raw  = (r.get("timestamp") or "").strip()
-            ip      = (r.get("ip") or "").strip()
-            country = (r.get("country") or "Unknown").strip()
-            device  = (r.get("user_agent") or r.get("device_id") or "").strip()
-            status  = (r.get("status") or "").strip().lower()
-
-            # Skip failed if configured
-            if cfg.skip_successful_only and status not in ("", "success", "ok", "200"):
-                self.skipped += 1
-                continue
-
+            user, ts_raw = _text(r, "username"), _text(r, "timestamp")
             if not user or not ts_raw:
-                self.skipped += 1
-                continue
-            if is_service_account(user, cfg.service_accounts):
-                self.skipped += 1
-                continue
+                skip("no user or time")
+            elif is_service_account(user, cfg.service_accounts):
+                skip("service account")
+            else:
+                dt = parse_dt(ts_raw, r.get("_month_first", False))
+                key = "|".join((user, ts_raw, _text(r, "ip"), _text(r, "country")))
+                if not dt:
+                    skip("time not readable")
+                elif mark and (dt < mark or dt == mark and key in at_mark):
+                    skip("already analysed")
+                else:
+                    timed.append((dt, key, user, ts_raw, r))
+        timed.sort(key=lambda x: x[0])          # a log need not be in order
 
-            dt = parse_dt(ts_raw)
-            if not dt:
-                self.skipped += 1
-                continue
-            if last_ts and dt <= last_ts:
-                self.skipped += 1
-                continue
+        for dt, key, user, ts_raw, r in timed:
+            ip      = _text(r, "ip")
+            country = _text(r, "country") or "Unknown"
+            device  = _text(r, "user_agent") or _text(r, "device_id")
+            failed  = is_failure(_text(r, "status"))
 
             # Optional geo coords
             lat = lon = None
             try:
-                if r.get("lat"):
-                    lat = float(r["lat"])
-                    lon = float(r.get("lon", 0))
-            except Exception:
-                pass
+                if _text(r, "lat") and _text(r, "lon"):
+                    lat, lon = float(r["lat"]), float(r["lon"])
+                    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                        lat = lon = None
+            except ValueError:
+                lat = lon = None
 
             hour    = dt.hour
             weekday = dt.weekday()
@@ -102,7 +119,7 @@ class UBAEngine:
             if self.profiles[user]["total"] >= cfg.min_logins:
                 score, reasons = model.score(
                     hour, weekday, country, ip, device,
-                    login_dt=dt, lat=lat, lon=lon, cfg=cfg
+                    login_dt=dt, lat=lat, lon=lon, cfg=cfg, failed=failed
                 )
                 if score >= cfg.trigger:
                     self.alerts.append({
@@ -112,23 +129,28 @@ class UBAEngine:
                         "country":   country,
                         "device":    device[:80] if device else "",
                         "score":     score,
+                        "failed":    failed,
                         "reasons":   reasons,
                         "hour":      hour,
                         "weekday":   weekday,
                     })
                     self.alerted += 1
 
-            model.add_event(dt, hour, weekday, country, ip, device, self.now,
-                            lat=lat, lon=lon)
-            self.profiles[user]["total"]       += 1
+            else:
+                self.learning.add(user)
+
+            model.add_event(dt, hour, weekday, country, ip, device, failed, lat=lat, lon=lon)
+            if not failed:
+                self.profiles[user]["total"]   += 1
             self.profiles[user]["last_ts"]      = ts_raw
             self.profiles[user]["last_country"] = country
             self.processed += 1
 
-            if not last_ts or dt > last_ts:
-                last_ts = dt
-
-        self.state["last_ts"] = iso(last_ts)
+        if timed:
+            newest = timed[-1][0]
+            self.learning -= {u for u in self.learning if self.profiles[u]["total"] >= cfg.min_logins}
+            same = {key for dt, key, *_ in timed if dt == newest}
+            self.state = {"last_ts": iso(newest), "at_last_ts": sorted(same | (at_mark if newest == mark else set()))}
         self._flush_models()
         return self
 
@@ -151,6 +173,8 @@ class UBAEngine:
                 "processed": self.processed,
                 "skipped":   self.skipped,
                 "alerted":   self.alerted,
+                "skipped_because": {k: n for k, n in self.why.items() if n},
+                "users_still_learning": len(self.learning),
             },
             "users": {
                 u: {"count": len(v), "alerts": v}

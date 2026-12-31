@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 
 class C:
     RED       = "\033[91m"
@@ -18,6 +19,10 @@ class C:
     TEAL      = "\033[38;5;43m"
     PINK      = "\033[38;5;213m"
     UNDERLINE = "\033[4m"
+
+if not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
+    for _name in [n for n in vars(C) if n.isupper()]:
+        setattr(C, _name, "")
 
 def clr(text, *styles):
     return "".join(styles) + str(text) + C.RESET

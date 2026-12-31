@@ -48,7 +48,7 @@ def show_help():
         ("[1] Analyze CSV",      "Process login log, detect anomalies, build profiles"),
         ("[2] View Alerts",      "Show last alert report with scores and reasons"),
         ("[3] View Profiles",    "Inspect per-user behavioral baselines"),
-        ("[4] Export Report",    "Save alerts to TXT / JSON / CSV (your choice)"),
+        ("[4] Export Report",    "Save alerts to TXT / JSON / CSV / HTML"),
         ("[5] Simulate Event",   "Test a single login event against a user profile"),
         ("[6] Reset Profiles",   "Wipe all learned baselines"),
         ("[7] Settings",         "Thresholds, scoring weights, file paths"),
@@ -65,7 +65,7 @@ def show_help():
     _line("  Required columns:")
     _line("    username   │  timestamp         │  ip        │  country")
     _line("  Optional columns:")
-    _line("    user_agent │  device_id         │  status    │  city")
+    _line("    user_agent │  device_id         │  status    │  city, lat, lon")
     _line("")
     _line("  Timestamp formats accepted:")
     _line("    ISO 8601  :  2024-06-15T22:31:00Z")
@@ -97,8 +97,16 @@ def show_help():
     _line("  oshield_profiles.json  — per-user behavior profiles")
     _line("  oshield_state.json     — last processed timestamp")
     _line("")
-    _line("  Export formats:  TXT  │  JSON  │  CSV  │  All three")
+    _line("  Export formats:  TXT  │  JSON  │  CSV  │  HTML  │  All")
     _line("  Output path:     chosen by you at save time")
+    _blank()
+
+    # COMMAND LINE
+    _title("  ◈  COMMAND LINE")
+    _sep()
+    _line("  --self-test   offline check of the engine")
+    _line("  --version     show the version")
+    _line("  --help        this page")
     _blank()
 
     # REQUIREMENTS
@@ -114,7 +122,9 @@ def show_help():
     _line("  • Decay half-life = 336h (14 days) by default")
     _line("  • Service accounts are auto-skipped (svc_, system_…)")
     _line("  • Use [5] Simulate Event to tune thresholds safely")
-    _line("  • Sort your CSV by timestamp for best results")
+    _line("  • Rows may be in any order; every login is learned once")
+    _line("  • Failed logins (status) are judged but never learned")
+    _line("  • Times without a zone count as UTC")
     _blank()
 
     # DISCLAIMER

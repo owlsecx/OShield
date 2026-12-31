@@ -7,7 +7,7 @@ from .banner import banner
 from .colours import C, clr
 from .config import _CFG
 from .storage import load_json
-from .ui import clear, err, nfo, ok, print_header, print_kv, print_section, warn
+from .ui import clear, err, nfo, ok, plain, print_header, print_kv, print_section, warn
 
 def module_view_alerts():
     clear(); banner()
@@ -21,8 +21,8 @@ def module_view_alerts():
 
     try:
         report = load_json(path, {})
-    except Exception as e:
-        err(f"Cannot read {path}: {e}")
+    except ValueError as e:
+        err(str(e))
         return
 
     stats = report.get("stats", {})
@@ -42,18 +42,18 @@ def module_view_alerts():
     print_section(f"Alerted Users  ({len(users)} users)")
     for user, data in users.items():
         print()
-        print(clr(f"  ┌─ {user}", C.CYAN + C.BOLD) +
+        print(clr(f"  ┌─ {plain(user)}", C.CYAN + C.BOLD) +
               clr(f"  ({data['count']} alerts)", C.WHITE))
         for a in data.get("alerts", [])[:15]:
             badge = _badge(a["score"], _CFG.trigger)
             bar   = _risk_bar(a["score"], _CFG.trigger, width=15)
             print(clr("  │  ", C.YELLOW) +
                   clr(f"{a['timestamp'][:19]}  ", C.DIM) +
-                  clr(f"{a['ip']:<16}", C.WHITE) +
-                  clr(f"{a['country']:<14}", C.YELLOW) +
+                  clr(f"{plain(a['ip']):<16}", C.WHITE) +
+                  clr(f"{plain(a['country']):<14}", C.YELLOW) +
                   bar +
                   clr(f"  score={a['score']:<4}", C.CYAN) + badge)
             for r in a.get("reasons", []):
-                print(clr("  │      ↳ ", C.YELLOW) + clr(r, C.DIM))
+                print(clr("  │      ↳ ", C.YELLOW) + clr(plain(r), C.DIM))
         if data["count"] > 15:
             nfo(f"  … {data['count'] - 15} more alerts for {user}")

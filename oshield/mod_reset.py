@@ -5,7 +5,7 @@ import os
 from .banner import banner
 from .colours import C, clr
 from .config import _CFG
-from .ui import _prompt_bool, clear, nfo, ok, print_header, warn
+from .ui import _prompt_bool, clear, err, nfo, ok, print_header, warn
 
 def module_reset_profiles():
     clear(); banner()
@@ -26,7 +26,11 @@ def module_reset_profiles():
     deleted = []
     for f in [_CFG.profiles_file, _CFG.state_file]:
         if os.path.isfile(f):
-            os.remove(f)
+            try:
+                os.remove(f)
+            except OSError as e:
+                err(f"Not deleted: {e}")
+                continue
             deleted.append(f)
 
     if deleted:

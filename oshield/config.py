@@ -25,6 +25,8 @@ class UBAConfig:
         self.velocity_score            = 25
         # Device
         self.new_device_score          = 20
+        # Failed logins in a row
+        self.failed_streak_score       = 20
         # Impossible travel
         self.impossible_travel_kmh     = 900.0
         self.impossible_travel_score   = 50
@@ -34,6 +36,5 @@ class UBAConfig:
         self.alerts_file               = DEFAULT_ALERTS_FILE
         # Filters
         self.service_accounts          = list(DEFAULT_SVC_PREFIXES)
-        self.skip_successful_only      = False   # if True, score only failed logins
 
 _CFG = UBAConfig()
